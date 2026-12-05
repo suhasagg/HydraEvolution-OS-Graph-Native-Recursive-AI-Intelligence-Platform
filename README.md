@@ -5,6 +5,14 @@
 
 **Independent portfolio and database workload reference, not an official HydraDB product.** Inspired by [RecursiveAI OS](https://github.com/suhasagg/RecursiveAI-OS) and [FoundryEvolution OS](https://github.com/suhasagg/FoundryEvolutionOS-RecursiveAI). HydraEvolution explores the data infrastructure needed to study cumulative agent intelligence: preserving experience, linking evidence, inspecting failures, comparing fixed policies and measuring graph workload behavior. The core does not autonomously modify agents, train models, or deploy generated code.
 
+## Animated experience graph
+
+![Animated graph traversal of task families, execution attempts, agents and strategies](docs/visuals/animated-experience-network.svg)
+
+The animated paths illustrate the three actual edge types in the experience graph: HAS_ATTEMPT, USED_STRATEGY and EXECUTED. Colors distinguish task families (blue), attempts (teal), strategies (purple) and agents (gold). This is an explanatory animation, not a live graph visualization, agent learning curve or measured workload. All diagrams are self-contained SVG files with static labels and edges that remain readable when animation is unsupported.
+
+[Open animated architecture atlas](#25-animated-architecture-atlas)
+
 ## Architecture navigation
 
 - [Original platform architecture](#2-system-context-and-architectural-principles)
@@ -20,6 +28,8 @@
 - [Scale and live validation](#22-scalability-and-live-database-validation)
 - [Module contracts](#23-expanded-module-contracts-and-design-decisions)
 - [Validation and gallery](#24-validation-operational-limitations-and-architecture-gallery)
+- [Animated architecture atlas](#25-animated-architecture-atlas)
+- [Detailed storage, recovery and benchmark visuals](#26-storage-recovery-and-benchmark-visuals)
 
 ## Quick start
 
@@ -345,9 +355,86 @@ python -m unittest discover -s tests -v
 
 New tests cover lexical retrieval, mock embeddings, claim conflicts and cycles, small scale generation, parity against a local stand-in, dispatch allowlisting and empty results. Mocks are not live infrastructure verification. Earlier GitHub Actions runs failed and logs were unavailable. Do not treat commits or the test source as proof that all tests pass.
 
-The repository now has nineteen original SVG architecture illustrations: ten original overview figures and nine extension diagrams. The extension figures document the implemented interfaces and explicit research boundaries, not official HydraDB internals or measured performance. The live validation and large-scale experiments remain outstanding.
+The repository now has 29 original SVG architecture illustrations: ten original overview figures, nine extension diagrams, six animated walkthroughs and four additional detailed static design graphics. The extension figures document the implemented interfaces and explicit research boundaries, not official HydraDB internals or measured performance. The live validation and large-scale experiments remain outstanding.
 
 Reference documentation: [HydraDB](https://github.com/hydra-db/hydradb), [MCP Python SDK 1.x](https://py.sdk.modelcontextprotocol.io/v1/), [Redis Streams consumer groups](https://redis.io/docs/latest/develop/use-cases/streaming/redis-py/).
+
+
+
+## 25. Animated architecture atlas
+
+The following animated diagrams use SVG-native motion and opacity animation. They illustrate the movement of requests and observations through the current interfaces, without external scripts, network requests or invented benchmark data. Motion availability depends on the browser and GitHub's image rendering; static labels, nodes and edges are always present.
+
+### 25.1 Semantic GraphRAG traversal and ranking
+
+![Animated GraphRAG retrieval](docs/visuals/animated-graphrag-traversal.svg)
+
+The question and family selector enter the bounded graph lookup. Retrieved attempts are scored through either the local lexical route or the explicitly enabled live embedding route; these are alternative modes, not concurrent processing requirements. The ranked response preserves event identifiers and returns no more than twenty observations. The graph search is restricted to a maximum of one hundred chronological candidates, and a temporal cutoff suppresses aggregate related-strategy context.
+
+### 25.2 Durable graph projection and recovery
+
+![Animated outbox projection and replay](docs/visuals/animated-projection-replay.svg)
+
+A validated trace is committed locally before the operator invokes remote synchronization. The adapter issues eight independent statements for each event. On success, the projected flag is updated. On an interruption, the event remains pending and may be explicitly replayed. Animation on both branches represents possible outcomes, not a claim that both occur during a single operation. Cross-database atomicity and exactly-once delivery are not provided.
+
+### 25.3 MCP tool execution
+
+![Animated graph MCP request flow](docs/visuals/animated-mcp-requests.svg)
+
+MCP clients interact with three typed stdio tools: one-hop evidence retrieval, two-hop historical strategy counts and lexical graph search. The dispatcher uses fixed read-only operations and chooses the configured local or HydraDB backend. The current implementation does not expose unrestricted Cypher, remote code execution, graph write tools or LLM calls through MCP.
+
+### 25.4 Distributed graph analysis
+
+![Animated Redis worker dispatch](docs/visuals/animated-worker-dispatch.svg)
+
+An explicit producer submits a bounded graph analysis task. Redis Streams distributes jobs across consumer-group workers. Workers can reclaim abandoned deliveries; results and acknowledgement are submitted in one Redis transaction with first-result-wins semantics. This is distributed read-only job processing, not an autonomous planner or dynamically self-modifying agent team. Multi-host deployment, Redis recovery and load behavior remain unverified.
+
+### 25.5 Knowledge contradiction detection
+
+![Animated temporal claim comparison](docs/visuals/animated-claim-conflicts.svg)
+
+The inspector checks authored claim pairs for matching subject, predicate and context, intersecting validity intervals and different values. A detected pair is a candidate inconsistency for human review, not a proof of logical contradiction. Directed causal hypotheses are validated separately for known endpoints and cycles; causal effects are not inferred. Claim inspection currently runs in memory and does not persist claims in HydraDB.
+
+## 26. Storage, recovery and benchmark visuals
+
+### 26.1 Temporal retrieval
+
+![Temporal graph query timeline](docs/visuals/temporal-query-timeline.svg)
+
+An inclusive observation-time cutoff excludes records after the specified timestamp. UTC normalization and event-ID tie breaking provide deterministic ordering. The temporal view covers observation time only; the system does not implement full bitemporal transactions or automatically reconcile changing knowledge.
+
+### 26.2 Physical evidence schema and graph identity
+
+![Detailed ledger schema](docs/visuals/storage-identity-detail.svg)
+
+The local ledger records canonical trace bodies and full content digests, while its node registry derives 60-bit identifiers from typed names. Edges have a composite primary key and foreign-key references. A collision check protects the local namespace; remote collision avoidance relies on a dedicated graph scope. The graph is derived state rather than the authoritative event store.
+
+### 26.3 Recovery and failure behavior
+
+![Failure and recovery matrix](docs/visuals/failure-recovery-matrix.svg)
+
+Recovery is determined by the durable local state and the observed remote state. A failed local batch is rolled back. A failed remote operation leaves evidence pending. An acknowledged remote graph that is subsequently lost requires explicit reprovisioning and resynchronization. The local integrity verifier does not replace remote graph parity checks.
+
+### 26.4 HydraDB-specific benchmark design
+
+![HydraDB workload and benchmark matrix](docs/visuals/benchmark-workload-grid.svg)
+
+The benchmark design prioritizes correctness before performance. Compare identical one-hop and two-hop evidence results between local and remote backends, then record actual cardinality, query latency, cache conditions, concurrency and storage costs. The implemented serial benchmark and synthetic generator support an initial workload study; the depicted large-scale benchmark matrix is a proposed experimental plan, not an executed 100-million-edge result.
+
+### 26.5 Architecture asset index
+
+| Asset | Type | Purpose |
+|---|---|---|
+| [Experience graph](docs/visuals/animated-experience-network.svg) | Animated SVG | Typed graph paths |
+| [GraphRAG](docs/visuals/animated-graphrag-traversal.svg) | Animated SVG | Candidate retrieval and ranking |
+| [Projection](docs/visuals/animated-projection-replay.svg) | Animated SVG | Outbox and failure branches |
+| [MCP](docs/visuals/animated-mcp-requests.svg) | Animated SVG | Read-only tool routing |
+| [Workers](docs/visuals/animated-worker-dispatch.svg) | Animated SVG | Distributed jobs and acknowledgement |
+| [Claims](docs/visuals/animated-claim-conflicts.svg) | Animated SVG | Conflict candidate inspection |
+| [Temporal timeline](docs/visuals/temporal-query-timeline.svg) | Static SVG | Cutoff semantics |
+| [Storage identity](docs/visuals/storage-identity-detail.svg) | Static SVG | Registry and evidence model |
+| [Recovery matrix](docs/visuals/failure-recovery-matrix.svg) | Static SVG | Failure handling |
+| [Benchmark grid](docs/visuals/benchmark-workload-grid.svg) | Static SVG | Proposed workload validation |
 
 
 **Engineering status:** production-oriented research reference, not a certified production service. Live integration, load testing, CI verification and security review remain necessary.
