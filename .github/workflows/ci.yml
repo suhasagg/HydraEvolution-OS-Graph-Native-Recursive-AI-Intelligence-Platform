@@ -6,6 +6,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.11", "3.12", "3.13"]
     steps:
@@ -13,11 +14,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -e .
+      - run: python -m compileall -q hydraevolution tests
       - run: python -m unittest discover -s tests -v
       - run: |
-          hydra-evolution --db /tmp/demo.db seed
-          hydra-evolution --db /tmp/demo.db report
-          hydra-evolution --db /tmp/demo.db graph --family billing
-          hydra-evolution --db /tmp/demo.db dashboard --output /tmp/dashboard.html
-          hydra-evolution --db /tmp/demo.db benchmark --rounds 5
+          python -m hydraevolution.cli --db /tmp/demo.db seed
+          python -m hydraevolution.cli --db /tmp/demo.db report
+          python -m hydraevolution.cli --db /tmp/demo.db verify
+          python -m hydraevolution.cli --db /tmp/demo.db related --family billing
+          python -m hydraevolution.cli --db /tmp/demo.db graph --family billing
+          python -m hydraevolution.cli --db /tmp/demo.db dashboard --output /tmp/dashboard.html
+          python -m hydraevolution.cli --db /tmp/demo.db benchmark --rounds 5

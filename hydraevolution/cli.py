@@ -34,6 +34,10 @@ def main():
     sy.add_argument("--limit",type=int,default=100)
     sub.add_parser("resync")
     sub.add_parser("report")
+    sub.add_parser("verify")
+    related=sub.add_parser("related")
+    related.add_argument("--family",required=True)
+    related.add_argument("--limit",type=int,default=100)
     graph=sub.add_parser("graph")
     graph.add_argument("--family",required=True)
     graph.add_argument("--limit",type=int,default=100)
@@ -41,7 +45,7 @@ def main():
     bench=sub.add_parser("benchmark")
     bench.add_argument("--rounds",type=int,default=50)
     bench.add_argument("--family",default="billing")
-    for q in (graph,bench):
+    for q in (graph,bench,related):
         q.add_argument("--backend",choices=("local","hydra"),default="local")
     dashboard=sub.add_parser("dashboard")
     dashboard.add_argument("--output",required=True)
@@ -59,6 +63,11 @@ def main():
             result={"inserted":ledger.ingest(rows)}
         elif args.cmd=="report":
             result=ledger.report()
+        elif args.cmd=="verify":
+            result=ledger.verify()
+            if not result["ok"]:
+                print(json.dumps(result,indent=2))
+                raise SystemExit(1)
         elif args.cmd=="resync":
             ledger.reset_projection()
             result={"pending":ledger.report()["pending"]}
@@ -78,6 +87,8 @@ def main():
             with context as backend:
                 if args.cmd=="graph":
                     result=backend.graph(args.family,args.limit,args.cutoff)
+                elif args.cmd=="related":
+                    result=backend.related(args.family,args.limit)
                 else:
                     result=benchmark(backend,args.family,args.rounds)
                     result["backend"]=args.backend

@@ -12,6 +12,8 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 hydra-evolution --db demo.db seed
 hydra-evolution --db demo.db report
+hydra-evolution --db demo.db verify
+hydra-evolution --db demo.db related --family billing
 hydra-evolution --db demo.db graph --family billing
 hydra-evolution --db demo.db dashboard --output dashboard.html
 hydra-evolution --db demo.db benchmark --rounds 50
@@ -85,9 +87,13 @@ Task improvement, improvement-process effectiveness and sustained recursive impr
 
 ![Research scope](docs/visuals/research.svg)
 
+### Two-hop cross-agent experience inspection
+
+The related command traverses Family → Attempt → Strategy and counts observed attempts by strategy, with identical local and remote projections. It helps inspect historical strategy usage across agents without changing their behavior. The verify command recomputes local canonical trace digests and graph topology and fails with a nonzero exit code on discrepancies. This detects local integrity errors, not malicious rewriting of an entire unsigned ledger.
+
 ## 6. API and interfaces
 
-CLI commands: seed (optional JSON file), sync, resync, graph, report, dashboard, benchmark. All evidence is user-supplied or synthetic. Graph results return immutable event IDs and outcome metadata. The dashboard does not call external services or execute model-generated text. No public HTTP endpoint is exposed. A future shared API would require authenticated principals, tenant routing, RBAC, request limits and signed audit records.
+CLI commands: seed (optional JSON file), sync, resync, graph, related, verify, report, dashboard, benchmark. All evidence is user-supplied or synthetic. Graph results return immutable event IDs and outcome metadata. The dashboard does not call external services or execute model-generated text. No public HTTP endpoint is exposed. A future shared API would require authenticated principals, tenant routing, RBAC, request limits and signed audit records.
 
 ## 7. Security and reliability
 

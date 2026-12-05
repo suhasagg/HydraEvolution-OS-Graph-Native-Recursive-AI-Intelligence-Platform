@@ -161,6 +161,40 @@ class Ledger:
                ORDER BY t.observed_at DESC,t.event_id ASC LIMIT ?"""
         return [json.loads(r["body"]) for r in self.db.execute(q,(node_id("Family",family),end,limit))]
 
+    def related(self, family, limit=100):
+        """Two-hop evidence aggregation: family -> attempt -> strategy."""
+        key(family)
+        if type(limit) is not int or not 1 <= limit <= MAX_LIMIT:
+            raise ValueError("invalid result limit")
+        q = """SELECT s.name AS strategy,count(*) AS attempts
+               FROM edges e JOIN edges r ON r.src=e.dst
+               JOIN nodes s ON s.id=r.dst
+               WHERE e.src=? AND e.kind='HAS_ATTEMPT' AND r.kind='USED_STRATEGY'
+               GROUP BY s.name ORDER BY attempts DESC,strategy ASC LIMIT ?"""
+        return [dict(r) for r in self.db.execute(q,(node_id("Family",family),limit))]
+
+    def verify(self):
+        """Recompute canonical evidence, node IDs and edges; report mismatches."""
+        expected_nodes, expected_edges = set(), set()
+        errors = []
+        for row in self.db.execute("SELECT * FROM traces ORDER BY event_id"):
+            try:
+                trace = Trace.parse(json.loads(row["body"]))
+                if (trace.event_id != row["event_id"] or trace.family != row["family"]
+                        or trace.observed_at != row["observed_at"] or digest(asdict(trace)) != row["hash"]):
+                    errors.append("trace:" + row["event_id"])
+                expected_nodes.update(trace.nodes())
+                expected_edges.update(trace.edges())
+            except (ValueError, TypeError, KeyError):
+                errors.append("invalid:" + row["event_id"])
+        actual_nodes = set(map(tuple,self.db.execute("SELECT id,kind,name FROM nodes")))
+        actual_edges = set(map(tuple,self.db.execute("SELECT src,kind,dst FROM edges")))
+        if actual_nodes != expected_nodes:
+            errors.append("node registry mismatch")
+        if actual_edges != expected_edges:
+            errors.append("edge registry mismatch")
+        return {"ok":not errors,"errors":errors,"nodes":len(actual_nodes),"edges":len(actual_edges)}
+
     def report(self):
         groups = {}
         for row in self.db.execute("SELECT body FROM traces ORDER BY event_id"):

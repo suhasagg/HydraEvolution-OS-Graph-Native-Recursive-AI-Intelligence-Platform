@@ -37,6 +37,14 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(len(self.ledger.graph("billing",cutoff="2026-01-01T00:00:00Z")),1)
         self.assertEqual(len(self.ledger.graph("billing",limit=2)),2)
         self.assertNotEqual(node_id("Family","x"),node_id("Agent","x"))
+    def test_related_and_integrity(self):
+        self.ledger.ingest(synthetic())
+        self.assertEqual(self.ledger.related("billing"),[
+            {"strategy":"direct","attempts":8},{"strategy":"review","attempts":8}])
+        self.assertTrue(self.ledger.verify()["ok"])
+        with self.ledger.db:
+            self.ledger.db.execute("UPDATE traces SET hash='tampered' WHERE event_id='toy-000'")
+        self.assertFalse(self.ledger.verify()["ok"])
     def test_outbox_retry(self):
         self.ledger.ingest(synthetic()[:2])
         class Backend:

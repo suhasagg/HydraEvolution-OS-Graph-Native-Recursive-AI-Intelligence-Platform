@@ -56,6 +56,15 @@ class Hydra:
                 raise ValueError("unsupported relationship")
             self.query(f"MERGE (a {{id: $src}})-[:{relation}]->(b {{id: $dst}})",src=src,dst=dst)
 
+    def related(self,family,limit=100):
+        key(family)
+        if type(limit) is not int or not 1 <= limit <= MAX_LIMIT:
+            raise ValueError("invalid result limit")
+        return self.query("MATCH (f {id: $id})-[:HAS_ATTEMPT]->(a)-[:USED_STRATEGY]->(s) "
+                          "RETURN s.name AS strategy, count(*) AS attempts "
+                          f"ORDER BY attempts DESC, strategy LIMIT {limit}",
+                          id=node_id("Family",family))
+
     def graph(self,family,limit=100,cutoff=None):
         key(family)
         if not 1 <= limit <= MAX_LIMIT:
