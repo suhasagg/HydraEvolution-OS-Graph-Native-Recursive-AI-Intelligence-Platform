@@ -1,0 +1,23 @@
+name: offline-tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e .
+      - run: python -m unittest discover -s tests -v
+      - run: |
+          hydra-evolution --db /tmp/demo.db seed
+          hydra-evolution --db /tmp/demo.db report
+          hydra-evolution --db /tmp/demo.db graph --family billing
+          hydra-evolution --db /tmp/demo.db dashboard --output /tmp/dashboard.html
+          hydra-evolution --db /tmp/demo.db benchmark --rounds 5
